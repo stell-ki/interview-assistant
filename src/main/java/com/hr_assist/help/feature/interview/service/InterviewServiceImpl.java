@@ -1,0 +1,121 @@
+package com.hr_assist.help.feature.interview.service;
+
+import com.hr_assist.help.feature.interview.dto.*;
+import com.hr_assist.help.feature.interview.entity.*;
+import com.hr_assist.help.feature.interview.repository.*;
+import com.hr_assist.help.feature.user.entity.UserEntity;
+import com.hr_assist.help.feature.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class InterviewServiceImpl implements InterviewService {
+
+    private final InterviewRepository interviewRepository;
+    private final QuestionRepository questionRepository;
+    private final AnswerRepository answerRepository;
+    private final UserRepository userRepository;
+    private final CategoryService categoryService; // for get Category
+
+    @Override
+    @Transactional
+    public InterviewSessionDto startInterview(Long candidateId, String categoryPath, int questionCount) {
+        UserEntity candidate = userRepository.findById(candidateId)
+                .orElseThrow(() -> new RuntimeException("Candidate not found"));
+
+        CategoryEntity category = categoryService.getCategoryByPath(categoryPath);
+        
+        //get random questions from selected category and subCategory 
+        List<QuestionEntity> questions = questionRepository.findRandomByCategoryPath(category.getPath(), questionCount);
+        if (questions.isEmpty()) {
+            throw new RuntimeException("No questions found for category path: " + categoryPath);
+        }
+
+        // create InterView
+        InterviewEntity interview = new InterviewEntity();
+        interview.setCandidate(candidate);
+        interview.setStatus(InterviewEntity.InterviewStatus.IN_PROGRESS);
+        interview.setStartTime(LocalDateTime.now());
+        interview = interviewRepository.save(interview);
+        
+        // return DTO with questions(without answer)
+        return InterviewSessionDto.builder()
+                .interviewId(interview.getId())
+                .category(category.getName())
+                .questions(questions.stream()
+                        .map(q -> new QuestionDto(q.getId(), q.getText()))
+                        .collect(Collectors.toList()))
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public AnswerDto submitAnswer(Long interviewId, Long questionId, String candidateAnswer) {
+        InterviewEntity interview = interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new RuntimeException("Interview not found"));
+        if (interview.getStatus() != InterviewEntity.InterviewStatus.IN_PROGRESS) {
+            throw new RuntimeException("Interview is not active");
+        }
+
+        QuestionEntity question = questionRepository.findById(questionId)
+                .orElseThrow(() -> new RuntimeException("Question not found"));
+
+        // save answer
+        AnswerEntity answer = new AnswerEntity();
+        answer.setInterview(interview);
+        answer.setQuestion(question);
+        answer.setCandidateAnswer(candidateAnswer);
+        
+        answer = answerRepository.save(answer);
+
+        return new AnswerDto(answer.getId(), questionId, candidateAnswer, answer.getScore(), answer.getFeedback());
+    }
+
+    @Override
+    @Transactional
+    public InterviewResultDto finishInterview(Long interviewId) {
+        InterviewEntity interview = interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new RuntimeException("Interview not found"));
+
+        if (interview.getStatus() == InterviewEntity.InterviewStatus.COMPLETED) {
+            throw new RuntimeException("Interview already completed");
+        }
+
+        List<AnswerEntity> answers = answerRepository.findByInterviewId(interviewId);
+        if (answers.isEmpty()) {
+            throw new RuntimeException("No answers submitted");
+        }
+
+        //average score
+        double avgScore = answers.stream()
+                .mapToInt(a -> a.getScore() != null ? a.getScore() : 0)
+                .average()
+                .orElse(0);
+
+        interview.setTotalScore((int) Math.round(avgScore * 10)); // 0-100
+        interview.setStatus(InterviewEntity.InterviewStatus.COMPLETED);
+        interview.setEndTime(LocalDateTime.now());
+        interview = interviewRepository.save(interview);
+
+        return InterviewResultDto.builder()
+                .interviewId(interview.getId())
+                .candidateId(interview.getCandidate().getId())
+                .totalScore(interview.getTotalScore())
+                .status(interview.getStatus().name())
+                .build();
+    }
+
+    @Override
+    public List<AnswerDto> getAnswersByCandidate(Long candidateId) {
+        List<AnswerEntity> answers = answerRepository.findByCandidateId(candidateId);
+        return answers.stream()
+                .map(a -> new AnswerDto(a.getId(), a.getQuestion().getId(), a.getCandidateAnswer(), a.getScore(), a.getFeedback()))
+                .collect(Collectors.toList());
+    }
+}
