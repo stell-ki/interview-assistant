@@ -8,6 +8,8 @@ import com.hr_assist.help.feature.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,32 +27,50 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional
-    public InterviewSessionDto startInterview(Long candidateId, String categoryPath, int questionCount) {
+    public InterviewSessionDto startInterview(Long candidateId, String categoryPath, int questionCount, String language) {
         UserEntity candidate = userRepository.findById(candidateId)
                 .orElseThrow(() -> new RuntimeException("Candidate not found"));
 
         CategoryEntity category = categoryService.getCategoryByPath(categoryPath);
-        
-        //get random questions from selected category and subCategory 
-        List<QuestionEntity> questions = questionRepository.findRandomByCategoryPath(category.getPath(), questionCount);
+
+        // Получаем случайные вопросы с переводами
+        Pageable pageable = PageRequest.of(0, questionCount);
+        List<QuestionEntity> questions = questionRepository.findRandomByCategoryPathWithTranslations(category.getPath(), pageable);
         if (questions.isEmpty()) {
             throw new RuntimeException("No questions found for category path: " + categoryPath);
         }
 
-        // create InterView
+        // Создаём интервью
         InterviewEntity interview = new InterviewEntity();
         interview.setCandidate(candidate);
         interview.setStatus(InterviewEntity.InterviewStatus.IN_PROGRESS);
         interview.setStartTime(LocalDateTime.now());
         interview = interviewRepository.save(interview);
-        
-        // return DTO with questions(without answer)
+
+        // Формируем DTO, выбирая перевод для указанного языка
+        List<QuestionDto> questionDtos = questions.stream().map(q -> {
+            String text = q.getTranslations().stream()
+                    .filter(t -> t.getLanguageCode().equals(language))
+                    .map(QuestionTranslationEntity::getText)
+                    .findFirst()
+                    .orElseGet(() -> q.getTranslations().stream()
+                            .findFirst()
+                            .map(QuestionTranslationEntity::getText)
+                            .orElse("No translation"));
+            return new QuestionDto(q.getId(), text, null); //without answer
+        }).collect(Collectors.toList());
+
+        // Получаем название категории на нужном языке
+        String categoryName = category.getTranslations().stream()
+                .filter(t -> t.getLanguageCode().equals(language))
+                .map(CategoryTranslationEntity::getName)
+                .findFirst()
+                .orElse(category.getPath());
+
         return InterviewSessionDto.builder()
                 .interviewId(interview.getId())
-                .category(category.getName())
-                .questions(questions.stream()
-                        .map(q -> new QuestionDto(q.getId(), q.getText()))
-                        .collect(Collectors.toList()))
+                .category(categoryName)
+                .questions(questionDtos)
                 .build();
     }
 
@@ -118,4 +138,5 @@ public class InterviewServiceImpl implements InterviewService {
                 .map(a -> new AnswerDto(a.getId(), a.getQuestion().getId(), a.getCandidateAnswer(), a.getScore(), a.getFeedback()))
                 .collect(Collectors.toList());
     }
+
 }

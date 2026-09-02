@@ -16,12 +16,12 @@ public class InterviewController {
     private final InterviewService interviewService;
 
     @PostMapping("/start")
-    public ResponseEntity<InterviewSessionDto> startInterview(
-            @RequestBody StartInterviewRequestDto request) {
+    public ResponseEntity<InterviewSessionDto> startInterview(@RequestBody StartInterviewRequestDto request) {
         return ResponseEntity.ok(interviewService.startInterview(
                 request.getCandidateId(),
                 request.getCategoryPath(),
-                request.getQuestionCount()
+                request.getQuestionCount(),
+                request.getLanguage()
         ));
     }
 

@@ -6,7 +6,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "categories")
@@ -18,11 +20,6 @@ public class CategoryEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Column(nullable = false, unique = true)
-    private String name;
-
-    private String description;
     
     @Column(unique = true)
     private String path;
@@ -35,14 +32,16 @@ public class CategoryEntity {
     // child category
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<CategoryEntity> children = new ArrayList<>();
+    
+    @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private Set<CategoryTranslationEntity> translations = new HashSet<>();
 
-    public CategoryEntity(String name, CategoryEntity parent) {
-        this.name = name;
+    public CategoryEntity(String path, CategoryEntity parent) {
+    	this.path = path;
         this.parent = parent;
     }
     
     public CategoryEntity(String name, String path, CategoryEntity parent) {
-        this.name = name;
         this.path = path;
         this.parent = parent;
     }

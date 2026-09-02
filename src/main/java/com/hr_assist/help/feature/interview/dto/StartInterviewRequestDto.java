@@ -8,4 +8,5 @@ public class StartInterviewRequestDto {
     private Long candidateId;
     private String categoryPath; 
     private int questionCount = 5;
+    private String language = "en";
 }
