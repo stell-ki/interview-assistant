@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -52,7 +51,7 @@ class AuthIntegrationTest {
 
         // 2. Логин
         LoginRequestDto loginRequest = new LoginRequestDto();
-        loginRequest.setEmail("testuser@example.com");
+        loginRequest.setEmail(email);
         loginRequest.setPassword("password123");
 
         MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
@@ -66,6 +65,6 @@ class AuthIntegrationTest {
                 LoginResponseDto.class);
 
         assertThat(loginResponse.getToken()).isNotBlank();
-        assertThat(loginResponse.getEmail()).isEqualTo("testuser@example.com");
+        assertThat(loginResponse.getEmail()).isEqualTo(email);
     }
 }
