@@ -44,4 +44,8 @@ public class InterviewEntity {
     public enum InterviewStatus {
         IN_PROGRESS, COMPLETED, EXPIRED, CANCELLED
     }
+
+    @ManyToOne
+    @JoinColumn(name = "template_id")
+    private InterviewTemplateEntity template;
 }

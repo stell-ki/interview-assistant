@@ -1,12 +1,15 @@
 package com.hr_assist.help.feature.interview.entity;
 
+import com.hr_assist.help.feature.user.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Entity
-@Table(name = "answers")
+@Table(name = "answers", uniqueConstraints = @UniqueConstraint(columnNames = {"interview_id", "question_id"}))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -27,7 +30,32 @@ public class AnswerEntity {
     @Column(name = "candidate_answer", length = 15000)
     private String candidateAnswer;
 
-    private Integer score; 
+    // ===== Оценка AI =====
+    @Column(name = "ai_score")
+    private Integer aiScore;              // 0–10
 
-    private String feedback;
+    @Column(name = "ai_feedback", length = 2000)
+    private String aiFeedback;
+
+    @Column(name = "ai_evaluated_at")
+    private LocalDateTime aiEvaluatedAt;
+
+    // ===== Оценка HR =====
+    @Column(name = "hr_score")
+    private Integer hrScore;              // 0–10
+
+    @Column(name = "hr_feedback", length = 2000)
+    private String hrFeedback;
+
+    @ManyToOne
+    @JoinColumn(name = "hr_id")
+    private UserEntity hr;                // кто именно из HR оценил
+
+    @Column(name = "hr_evaluated_at")
+    private LocalDateTime hrEvaluatedAt;
+
+    // ===== Итог =====
+    @Column(name = "final_score")
+    private Integer finalScore;
+
 }

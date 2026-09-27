@@ -94,7 +94,18 @@ public class InterviewServiceImpl implements InterviewService {
         
         answer = answerRepository.save(answer);
 
-        return new AnswerDto(answer.getId(), questionId, candidateAnswer, answer.getScore(), answer.getFeedback());
+        return new AnswerDto(
+                answer.getId(),
+                questionId,
+                candidateAnswer,
+                answer.getAiScore(),
+                answer.getAiFeedback(),
+                answer.getAiEvaluatedAt(),
+                answer.getHrScore(),
+                answer.getHrFeedback(),
+                answer.getHrEvaluatedAt(),
+                answer.getFinalScore()
+        );
     }
 
     @Override
@@ -114,7 +125,7 @@ public class InterviewServiceImpl implements InterviewService {
 
         //average score
         double avgScore = answers.stream()
-                .mapToInt(a -> a.getScore() != null ? a.getScore() : 0)
+                .mapToInt(a -> a.getFinalScore() != null ? a.getFinalScore() : 0)
                 .average()
                 .orElse(0);
 
@@ -135,7 +146,18 @@ public class InterviewServiceImpl implements InterviewService {
     public List<AnswerDto> getAnswersByCandidate(Long candidateId) {
         List<AnswerEntity> answers = answerRepository.findByCandidateId(candidateId);
         return answers.stream()
-                .map(a -> new AnswerDto(a.getId(), a.getQuestion().getId(), a.getCandidateAnswer(), a.getScore(), a.getFeedback()))
+                .map(a -> new AnswerDto(
+                        a.getId(),
+                        a.getQuestion().getId(),
+                        a.getCandidateAnswer(),
+                        a.getAiScore(),
+                        a.getAiFeedback(),
+                        a.getAiEvaluatedAt(),
+                        a.getHrScore(),
+                        a.getHrFeedback(),
+                        a.getHrEvaluatedAt(),
+                        a.getFinalScore()
+                ))
                 .collect(Collectors.toList());
     }
 

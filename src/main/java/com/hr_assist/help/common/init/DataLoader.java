@@ -1,9 +1,8 @@
 package com.hr_assist.help.common.init;
 
 
-import com.hr_assist.help.feature.interview.entity.CategoryEntity;
-import com.hr_assist.help.feature.interview.entity.QuestionEntity;
-import com.hr_assist.help.feature.interview.entity.QuestionTranslationEntity;
+import com.hr_assist.help.feature.interview.entity.*;
+import com.hr_assist.help.feature.interview.repository.InterviewTemplateRepository;
 import com.hr_assist.help.feature.interview.repository.QuestionRepository;
 import com.hr_assist.help.feature.interview.repository.QuestionTranslationRepository;
 import com.hr_assist.help.feature.interview.service.CategoryService;
@@ -11,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -21,6 +22,7 @@ public class DataLoader implements CommandLineRunner {
     private final CategoryService categoryService;
     private final QuestionRepository questionRepository;
     private final QuestionTranslationRepository translationRepository;
+    private final InterviewTemplateRepository interviewTemplateRepository;
 
     @Override
     public void run(String... args) {
@@ -138,6 +140,37 @@ public class DataLoader implements CommandLineRunner {
                 "Упрощение работы с JPA",
                 data, 3
         );
+
+        // --- Шаблон интервью "Java Junior" ---
+        if (interviewTemplateRepository.count() == 0) {
+            InterviewTemplateEntity template = new InterviewTemplateEntity();
+            template.setName("Java Junior Developer");
+            template.setDescription("Базовое интервью по Java Core, коллекциям и ООП");
+            template.setTotalQuestions(7);
+            template.setCreatedAt(LocalDateTime.now());
+            // createdBy пока null, либо найдите HR-пользователя
+
+            // Правила
+            InterviewTemplateRuleEntity rule1 = new InterviewTemplateRuleEntity();
+            rule1.setTemplate(template);
+            rule1.setCategory(core);
+            rule1.setQuestionCount(3);
+
+            InterviewTemplateRuleEntity rule2 = new InterviewTemplateRuleEntity();
+            rule2.setTemplate(template);
+            rule2.setCategory(collections);
+            rule2.setQuestionCount(2);
+
+            InterviewTemplateRuleEntity rule3 = new InterviewTemplateRuleEntity();
+            rule3.setTemplate(template);
+            rule3.setCategory(oop);
+            rule3.setQuestionCount(2);
+
+            template.setRules(List.of(rule1, rule2, rule3));
+            interviewTemplateRepository.save(template);
+
+            System.out.println("Шаблон интервью 'Java Junior Developer' создан.");
+        }
 
         System.out.println("База данных заполнена категориями и вопросами.");
     }
