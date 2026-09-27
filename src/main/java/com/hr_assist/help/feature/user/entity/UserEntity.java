@@ -1,13 +1,13 @@
 package com.hr_assist.help.feature.user.entity;
 
+import com.hr_assist.help.feature.interview.entity.InterviewTemplateRuleEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Table(name = "users")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserEntity {
@@ -29,5 +29,17 @@ public class UserEntity {
 
     public enum Role {
         CANDIDATE, HR, ADMIN
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof UserEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

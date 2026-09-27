@@ -1,15 +1,15 @@
 package com.hr_assist.help.feature.interview.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Table(name = "interview_template_rules")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = { "template", "category"})
 public class InterviewTemplateRuleEntity {
 
     @Id
@@ -27,4 +27,16 @@ public class InterviewTemplateRuleEntity {
     private Integer questionCount;    // сколько вопросов из этой категории
     private Integer difficultyMin;    // минимальная сложность (опционально)
     private Integer difficultyMax;    // максимальная сложность
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof InterviewTemplateRuleEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

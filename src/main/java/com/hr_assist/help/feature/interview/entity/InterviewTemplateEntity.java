@@ -2,9 +2,7 @@ package com.hr_assist.help.feature.interview.entity;
 
 import com.hr_assist.help.feature.user.entity.UserEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,9 +10,11 @@ import java.util.List;
 
 @Entity
 @Table(name = "interview_templates")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"createdBy", "rules"})
 public class InterviewTemplateEntity {
 
     @Id
@@ -33,4 +33,16 @@ public class InterviewTemplateEntity {
 
     @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InterviewTemplateRuleEntity> rules = new ArrayList<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof InterviewTemplateEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

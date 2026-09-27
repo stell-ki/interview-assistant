@@ -1,9 +1,7 @@
 package com.hr_assist.help.feature.interview.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -12,9 +10,11 @@ import java.util.Set;
 
 @Entity
 @Table(name = "categories")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"parent", "children", "translations"})
 public class CategoryEntity {
 
     @Id
@@ -44,5 +44,18 @@ public class CategoryEntity {
     public CategoryEntity(String name, String path, CategoryEntity parent) {
         this.path = path;
         this.parent = parent;
+    }
+
+    // equals/hashCode только по id, hashCode — константа, чтобы не ломать Set при save()
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof CategoryEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

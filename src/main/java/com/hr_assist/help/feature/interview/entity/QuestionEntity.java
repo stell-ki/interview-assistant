@@ -1,17 +1,18 @@
 package com.hr_assist.help.feature.interview.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+
 import java.util.HashSet;
 import java.util.Set;
 
 @Entity
 @Table(name = "questions")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = { "category", "translations"})
 public class QuestionEntity {
 	  @Id
 	    @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,4 +26,16 @@ public class QuestionEntity {
 
 	    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 	    private Set<QuestionTranslationEntity> translations = new HashSet<>();
+
+		@Override
+		public boolean equals(Object o) {
+			if (this == o) return true;
+			if (!(o instanceof QuestionEntity other)) return false;
+			return id != null && id.equals(other.id);
+		}
+
+		@Override
+		public int hashCode() {
+			return getClass().hashCode();
+		}
 }

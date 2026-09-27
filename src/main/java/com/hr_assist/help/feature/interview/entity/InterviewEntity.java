@@ -2,17 +2,17 @@ package com.hr_assist.help.feature.interview.entity;
 
 import com.hr_assist.help.feature.user.entity.UserEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "interviews")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"candidate", "hr", "template"})
 public class InterviewEntity {
 
     @Id
@@ -48,4 +48,17 @@ public class InterviewEntity {
     @ManyToOne
     @JoinColumn(name = "template_id")
     private InterviewTemplateEntity template;
+
+    // equals/hashCode только по id, hashCode — константа
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof InterviewEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

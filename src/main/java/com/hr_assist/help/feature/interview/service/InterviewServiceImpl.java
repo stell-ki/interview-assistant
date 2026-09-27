@@ -8,8 +8,7 @@ import com.hr_assist.help.feature.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,8 +33,16 @@ public class InterviewServiceImpl implements InterviewService {
         CategoryEntity category = categoryService.getCategoryByPath(categoryPath);
 
         // Получаем случайные вопросы с переводами
-        Pageable pageable = PageRequest.of(0, questionCount);
-        List<QuestionEntity> questions = questionRepository.findRandomByCategoryPathWithTranslations(category.getPath(), pageable);
+        // 1) берём случайные ID порциями по N — БД делает RANDOM()
+        List<Long> ids = questionRepository.findRandomIdsByCategoryPath(category.getPath(), questionCount);
+
+        if (ids.size() < questionCount) {
+            throw new RuntimeException("Not enough questions in category: " + categoryPath
+                    + " (found " + ids.size() + ", need " + questionCount + ")");
+        }
+
+        // 2) подгружаем сущности с переводами одним запросом
+        List<QuestionEntity> questions = questionRepository.findByIdsWithTranslations(ids);
         if (questions.isEmpty()) {
             throw new RuntimeException("No questions found for category path: " + categoryPath);
         }

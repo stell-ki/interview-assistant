@@ -11,7 +11,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Pageable;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -77,7 +76,13 @@ class InterviewServiceImplTest {
     void startInterview_success() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(candidate));
         when(categoryService.getCategoryByPath("/Java/Core")).thenReturn(coreCategory);
-        when(questionRepository.findRandomByCategoryPathWithTranslations(eq("/Java/Core"), any(Pageable.class)))
+
+        // 1) возвращаем список случайных ID
+        when(questionRepository.findRandomIdsByCategoryPath("/Java/Core", 1))
+                .thenReturn(List.of(100L));
+
+        // 2) возвращаем сущности с переводами по этим ID
+        when(questionRepository.findByIdsWithTranslations(List.of(100L)))
                 .thenReturn(List.of(question));
 
         InterviewEntity saved = new InterviewEntity();
@@ -105,16 +110,19 @@ class InterviewServiceImplTest {
     }
 
     @Test
-    void startInterview_noQuestions_throws() {
+    void startInterview_notEnoughQuestions_throws() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(candidate));
         when(categoryService.getCategoryByPath("/Java/Core")).thenReturn(coreCategory);
-        when(questionRepository.findRandomByCategoryPathWithTranslations(anyString(), any(Pageable.class)))
-                .thenReturn(Collections.emptyList());
+
+        // просим 5 вопросов, БД вернула только 1 ID
+        when(questionRepository.findRandomIdsByCategoryPath("/Java/Core", 5))
+                .thenReturn(List.of(100L));
 
         assertThatThrownBy(() -> interviewService.startInterview(1L, "/Java/Core", 5, "en"))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("No questions found");
+                .hasMessageContaining("Not enough questions");
     }
+
 
     // ================== submitAnswer ==================
 

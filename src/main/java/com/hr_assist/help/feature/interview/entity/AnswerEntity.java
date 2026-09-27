@@ -2,17 +2,17 @@ package com.hr_assist.help.feature.interview.entity;
 
 import com.hr_assist.help.feature.user.entity.UserEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "answers", uniqueConstraints = @UniqueConstraint(columnNames = {"interview_id", "question_id"}))
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString(exclude = {"interview", "question", "hr"})   // исключаем ленивые связи
 public class AnswerEntity {
 
     @Id
@@ -57,5 +57,18 @@ public class AnswerEntity {
     // ===== Итог =====
     @Column(name = "final_score")
     private Integer finalScore;
+
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof AnswerEntity other)) return false;
+        return id != null && id.equals(other.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();   // константа для одного класса
+    }
 
 }
