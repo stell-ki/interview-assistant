@@ -45,7 +45,10 @@ public class SecurityConfig {
                 
             	// --- HTML ---	
                 .requestMatchers("/login", "/register", "/css/**", "/js/**").permitAll()
-                
+
+
+                // Actuator ( health-check)
+                .requestMatchers("/actuator/**").permitAll()
                 // --- REST API ---
                 .requestMatchers("/api/auth/**").permitAll()          
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

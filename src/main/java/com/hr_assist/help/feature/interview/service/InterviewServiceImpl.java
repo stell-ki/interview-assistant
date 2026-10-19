@@ -23,6 +23,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final AnswerRepository answerRepository;
     private final UserRepository userRepository;
     private final CategoryService categoryService; // for get Category
+    private final AiEvaluationService aiEvaluationService;
 
     @Override
     @Transactional
@@ -93,12 +94,33 @@ public class InterviewServiceImpl implements InterviewService {
         QuestionEntity question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new RuntimeException("Question not found"));
 
-        // save answer
+        // 1. Берём текст вопроса и эталон (по умолчанию "en", либо добавь параметр language)
+        String language = "en"; // пока хардкод, позже можно добавить в сигнатуру
+        String questionText = question.getTranslations().stream()
+                .filter(t -> t.getLanguageCode().equals(language))
+                .map(QuestionTranslationEntity::getText)
+                .findFirst()
+                .orElse("(no translation)");
+
+        String expectedAnswer = question.getTranslations().stream()
+                .filter(t -> t.getLanguageCode().equals(language))
+                .map(QuestionTranslationEntity::getExpectedAnswer)
+                .findFirst()
+                .orElse("");
+
+        // 2. Вызов AI
+        AiEvaluationDto ai = aiEvaluationService.evaluate(questionText, expectedAnswer, candidateAnswer);
+
+        // 3. Сохранение ответа с оценкой AI
         AnswerEntity answer = new AnswerEntity();
         answer.setInterview(interview);
         answer.setQuestion(question);
         answer.setCandidateAnswer(candidateAnswer);
-        
+        answer.setAiScore(ai.getScore());
+        answer.setAiFeedback(ai.getFeedback());
+        answer.setAiEvaluatedAt(LocalDateTime.now());
+        answer.setFinalScore(ai.getScore()); // пока HR не проверил — финал = AI
+
         answer = answerRepository.save(answer);
 
         return new AnswerDto(
